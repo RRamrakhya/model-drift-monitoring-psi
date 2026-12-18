@@ -1,0 +1,45 @@
+Model trained on 20,000 rows. Monitoring reference = separate hold-out of 6,000 rows (default rate 11.5%, hold-out AUC 0.794)
+Thresholds: PSI < 0.10 ok, 0.10-0.25 warn, >= 0.25 ALERT. Labels arrive 2 weeks late, so AUC lags. Weekly batch = 2,000 rows.
+
+== 1. Week by week (PSI per feature; 'AUC' is for the batch whose labels just arrived)
+  wk injected event               income      age debt_rat tenure_y   region   device   score       AUC(wk)  retrain
+   1 stable                        0.011    0.002    0.010    0.008    0.005    0.002   0.008             -  
+   2 stable                        0.003    0.003    0.007    0.004    0.007    0.001   0.005             -  
+   3 stable                        0.009    0.011    0.007    0.003    0.001    0.000   0.005    0.782 (w1)  
+   4 income +15%                   0.075    0.003    0.003    0.006    0.012    0.001   0.031    0.786 (w2)  
+   5 income +30%                   0.304    0.005    0.004    0.004    0.004    0.000   0.079    0.780 (w3)  
+   6 new region R9                 0.004    0.006    0.003    0.009    0.601    0.002   0.009    0.807 (w4)  
+   7 stable                        0.004    0.005    0.010    0.008    0.002    0.001   0.007    0.817 (w5)  
+   8 concept drift                 0.007    0.006    0.004    0.006    0.005    0.001   0.005    0.778 (w6)  
+   9 concept drift (stronger)      0.012    0.004    0.008    0.004    0.006    0.003   0.005    0.782 (w7)  
+  10 tenure null spike             0.003    0.005    0.008    2.514    0.002    0.000   0.013    0.671 (w8)  YES
+  11 income unit bug               0.712    0.005    0.007    0.004    0.009    0.000   0.159    0.664 (w9)  YES
+  12 stable                        0.011    0.006    0.006    0.007    0.002    0.002   0.010   0.788 (w10)  
+
+== 2. Alerts raised
+  week  5 [income +30%]
+           ALERT: PSI(income)=0.30
+  week  6 [new region R9]
+           ALERT: PSI(region)=0.60
+  week 10 [tenure null spike]
+           ALERT: PSI(tenure_years)=2.51
+           ALERT: tenure_years missing rate +30%
+           ALERT: AUC of week 8 is 0.671, 0.123 below reference 0.794
+  week 11 [income unit bug]
+           ALERT: PSI(income)=0.71
+           warn: prediction-score PSI=0.16
+           ALERT: AUC of week 9 is 0.664, 0.129 below reference 0.794
+  weeks with no alert: [1, 2, 3, 4, 7, 8, 9, 12]
+
+== 3. What each statistic can and cannot see
+  concept drift (week 8): max feature PSI = 0.007 -> inputs look normal. Only labelled AUC moves:
+     AUC of week 6 = 0.778, AUC of week 7 = 0.782, AUC of week 8 = 0.671, AUC of week 9 = 0.664, AUC of week 10 = 0.788
+  covariate drift (weeks 4-5): income PSI 0.075 -> 0.304, KS p-values 8.8e-19 / 2.4e-70
+  new category (week 6): region PSI 0.601, chi-square p=1.2e-111
+  null spike (week 10): tenure_years missing rate +30%, PSI 2.514
+
+== 4. Noise floor: how often does a perfectly stable week trigger a false alarm?
+  0/60 simulated stable weeks raised any alert; max feature PSI on stable weeks is typically ~0.01
+  stable-week max PSI over 30 trials: mean 0.0097, worst 0.0184 (0.10 warn threshold is 5x the worst)
+
+Saved reports/figures/drift_heatmap.png

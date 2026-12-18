@@ -1,0 +1,11 @@
+flowchart LR
+  REF["Reference data<br/>training period"] --> BINS["bin edges and category lists<br/>fixed from reference"]
+  WEEK["Weekly production data"] --> MON["Monitor"]
+  BINS --> MON
+  MON --> M1["PSI per feature"]
+  MON --> M2["KS test (numeric)<br/>chi-square (categorical)"]
+  MON --> M3["Delayed-label performance<br/>AUC when labels arrive"]
+  M1 --> SEV{"severity<br/>ok / warn / ALERT"}
+  M2 --> SEV
+  M3 --> SEV
+  SEV --> REP["WeekReport + figures"]
